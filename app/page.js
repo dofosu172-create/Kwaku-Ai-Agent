@@ -5,6 +5,32 @@ import { useState } from "react";
 export default function Home() {
   const [task, setTask] = useState("");
   const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function runAgent() {
+    setBusy(true);
+    setStatus("Kwaku is thinking...");
+
+    try {
+      const response = await fetch("/api/agent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ task })
+      });
+
+      const data = await response.json();
+
+      setStatus(
+        data.result || data.error || "No response"
+      );
+    } catch {
+      setStatus("Connection failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <main style={{
@@ -18,7 +44,7 @@ export default function Home() {
         Your personal AI browser assistant
       </p>
 
-      <h1 style={{ marginTop: 80 }}>
+      <h1 style={{ marginTop: 60 }}>
         What can I do for you today?
       </h1>
 
@@ -40,10 +66,8 @@ export default function Home() {
       />
 
       <button
-        disabled={!task.trim()}
-        onClick={() => setStatus(
-          "Task entered. AI engine not connected yet."
-        )}
+        disabled={busy || !task.trim()}
+        onClick={runAgent}
         style={{
           width: "100%",
           padding: 16,
@@ -55,10 +79,12 @@ export default function Home() {
           fontSize: 16
         }}
       >
-        Start Agent
+        {busy ? "Working..." : "Start Agent"}
       </button>
 
-      <p>{status}</p>
+      <p style={{ whiteSpace: "pre-wrap" }}>
+        {status}
+      </p>
 
       <h3>Capabilities planned</h3>
 
